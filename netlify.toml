@@ -1,0 +1,9 @@
+[build]
+  functions = "netlify/functions"
+  publish = "public"
+
+[[redirects]]
+  from = "/v1beta/*"
+  to = "/.netlify/functions/gemini"
+  status = 200
+  force = true
