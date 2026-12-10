@@ -1,10 +1,31 @@
-// Gemini proxy for Vercel: keeps the API key on the server and adds CORS.
+// Gemini proxy for Vercel: keeps the API key on the server, adds CORS,
+// and only answers requests coming from the GitHub Pages site.
 // Called as /api/gemini?path=/v1beta/models/<model>:generateContent
+const ALLOWED_ORIGIN = "https://mido1239.github.io";
+
+function callerAllowed(req) {
+  const origin = req.headers.origin || "";
+  if (origin) return origin === ALLOWED_ORIGIN;
+  const ref = req.headers.referer || req.headers.referrer || "";
+  if (ref) return ref.indexOf(ALLOWED_ORIGIN + "/") === 0;
+  return false;
+}
+
 module.exports = async function handler(req, res) {
-  res.setHeader("Access-Control-Allow-Origin", "*");
-  res.setHeader("Access-Control-Allow-Methods", "POST, OPTIONS");
-  res.setHeader("Access-Control-Allow-Headers", "Content-Type, x-goog-api-key");
-  res.setHeader("Access-Control-Max-Age", "86400");
+  const allowed = callerAllowed(req);
+
+  if (allowed) {
+    res.setHeader("Access-Control-Allow-Origin", ALLOWED_ORIGIN);
+    res.setHeader("Access-Control-Allow-Methods", "POST, OPTIONS");
+    res.setHeader("Access-Control-Allow-Headers", "Content-Type");
+    res.setHeader("Access-Control-Max-Age", "86400");
+    res.setHeader("Vary", "Origin, Referer");
+  }
+
+  if (!allowed) {
+    res.status(403).json({ error: { message: "Origin not allowed" } });
+    return;
+  }
 
   if (req.method === "OPTIONS") {
     res.status(204).end();
